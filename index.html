@@ -289,7 +289,7 @@
           <label>CHOOSE YEAR</label>
           <div class="year-stepper">
             <button type="button" class="icon-btn" onclick="shiftYear(-1)">‹</button>
-            <input type="number" id="sumYear" value="2026" min="2000" max="2099" onchange="syncFromSheet()" onkeydown="if(event.key==='Enter'){event.preventDefault();syncFromSheet();}" />
+            <input type="number" id="sumYear" min="2000" max="2099" onchange="syncFromSheet()" onkeydown="if(event.key==='Enter'){event.preventDefault();syncFromSheet();}" />
             <button type="button" class="icon-btn" onclick="shiftYear(1)">›</button>
           </div>
         </div>
@@ -303,11 +303,11 @@
           <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true">
             <path d="M6 25c4-12 12-18 21-19-1 9-7 17-21 19z" fill="#b9b58b"/>
           </svg>
-          <div class="yr-banner" id="yrBanner">2026 Calendar With Week Numbers</div>
+          <div class="yr-banner" id="yrBanner">Calendar With Week Numbers</div>
         </div>
         <div class="year-stepper">
           <button type="button" class="icon-btn" onclick="shiftYear(-1)">‹</button>
-          <input type="number" id="yrInput" value="2026" min="2000" max="2099" onchange="syncYearFromYearly()" onkeydown="if(event.key==='Enter'){event.preventDefault();syncYearFromYearly();}" />
+          <input type="number" id="yrInput" min="2000" max="2099" onchange="syncYearFromYearly()" onkeydown="if(event.key==='Enter'){event.preventDefault();syncYearFromYearly();}" />
           <button type="button" class="icon-btn" onclick="shiftYear(1)">›</button>
         </div>
       </div>
@@ -462,11 +462,14 @@
       `<svg viewBox="0 0 36 36"><path d="M18 6l3 7.5L29 17l-6 4 2 8-7-4.5L11 29l2-8-6-4 8-3.5z" fill="#fbfaf8"/></svg>`
     ];
     const STORAGE_KEY = "me_planner_v1_pending_tx";
+    const TODAY = new Date();
+    const TODAY_YEAR = TODAY.getFullYear();
+    const TODAY_ISO = `${TODAY_YEAR}-${String(TODAY.getMonth() + 1).padStart(2, "0")}-${String(TODAY.getDate()).padStart(2, "0")}`;
 
     let categoriesMap = { ...FALLBACK_CATEGORIES };
-    let dashData = { year: 2026, transactions: [], yearlyBalances: [] };
+    let dashData = { year: TODAY_YEAR, transactions: [], yearlyBalances: [] };
     let pendingQueue = loadQueue();
-    let popYear = 2026, popMonth = 11;
+    let popYear = TODAY_YEAR, popMonth = TODAY.getMonth();
     let npDigits = "";
 
     function getPlannerKey() { return sessionStorage.getItem(PIN_STORAGE_KEY) || DEFAULT_PIN; }
@@ -625,7 +628,7 @@
     }
 
     function openInputModal() {
-      if (!document.getElementById("mDate").value) pickDate("2026-12-30");
+      if (!document.getElementById("mDate").value) pickDate(TODAY_ISO);
       fillTypeAndCategory(document.getElementById("mType").value, document.getElementById("mCategory").value);
       renderAmountHelper(parseAmountRaw());
       document.getElementById("inputModal").classList.add("open");
@@ -636,9 +639,9 @@
     }
 
     function openCalPopover(btn) {
-      const cur = document.getElementById("mDate").value || "2026-12-30";
+      const cur = document.getElementById("mDate").value || TODAY_ISO;
       const [y, m] = cur.split("-").map(Number);
-      popYear = y || 2026; popMonth = (m || 12) - 1;
+      popYear = y || TODAY_YEAR; popMonth = (m || (TODAY.getMonth() + 1)) - 1;
       renderPopCalendar();
       const pop = document.getElementById("calPopover");
       const r = btn.getBoundingClientRect();
@@ -682,7 +685,7 @@
       }
       const key = getPlannerKey();
       const url = method === "GET"
-        ? `${API_URL}?action=${encodeURIComponent(action)}&year=${encodeURIComponent(payload.year || 2026)}&key=${encodeURIComponent(key)}`
+        ? `${API_URL}?action=${encodeURIComponent(action)}&year=${encodeURIComponent(payload.year || TODAY_YEAR)}&key=${encodeURIComponent(key)}`
         : API_URL;
       const opts = method === "GET" ? {} : { method: "POST", body: JSON.stringify({ action, key, ...payload }) };
       return fetch(url, opts)
@@ -697,12 +700,15 @@
     }
 
     function getActiveYear() {
-      const v = Number(document.getElementById("sumYear").value) || 2026;
+      const v = Number(document.getElementById("sumYear").value) || TODAY_YEAR;
+      document.getElementById("sumYear").value = String(v);
       document.getElementById("yrInput").value = String(v);
       return v;
     }
     function syncYearFromYearly() {
-      document.getElementById("sumYear").value = document.getElementById("yrInput").value || "2026";
+      const v = Number(document.getElementById("yrInput").value) || TODAY_YEAR;
+      document.getElementById("sumYear").value = String(v);
+      document.getElementById("yrInput").value = String(v);
       syncFromSheet();
     }
     function shiftYear(delta) {
@@ -879,7 +885,10 @@
     }
 
     saveQueue();
-    pickDate("2026-12-30");
+    document.getElementById("sumYear").value = String(TODAY_YEAR);
+    document.getElementById("yrInput").value = String(TODAY_YEAR);
+    document.getElementById("yrBanner").textContent = `${TODAY_YEAR} Calendar With Week Numbers`;
+    pickDate(TODAY_ISO);
     fillTypeAndCategory("Income", "Bunga");
     renderAmountHelper(0);
     renderSummary();
